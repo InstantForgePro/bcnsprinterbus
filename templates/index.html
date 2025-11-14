@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BCN Sprinter Bus — Traslados</title>
+  <link rel="icon" href="/static/favicon.ico">
+  <style>
+    :root{
+      --bg:#0e1726; --card:#121c2d; --muted:#8aa0b6; --txt:#e6f1ff; --pri:#2ee6c9; --pri-2:#1e9a86; --red:#ff6b6b;
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+    .wrap{max-width:1100px;margin:40px auto;padding:0 16px}
+    h1{font-weight:800;font-size:clamp(28px,4vw,40px);margin:0 0 18px}
+    .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media (max-width:840px){.grid-2,.grid-3{grid-template-columns:1fr}}
+    label{display:block;margin:8px 0 6px;color:var(--muted);font-size:.9rem}
+    input,select,button{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #203247;background:#0b1422;color:var(--txt);outline:none}
+    input::placeholder{color:#6e8399}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media (max-width:840px){.row{grid-template-columns:1fr}}
+    .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}
+    @media (max-width:840px){.chips{grid-template-columns:1fr}}
+    .chip{padding:10px 12px;border:1px solid #23344a;border-radius:999px;background:#0b1422;color:#b9c7d6;cursor:pointer;text-align:center}
+    .chip:hover{border-color:#305073;color:#e6f1ff}
+    .btn{background:var(--pri);color:#052d2b;font-weight:700;cursor:pointer;border:none}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn-sec{background:#132235;color:#d5e6ff;border:1px solid #294059}
+    .pill{display:flex;gap:12px}
+    .stat{background:#0b1422;border:1px solid #22344a;border-radius:12px;padding:12px 14px}
+    .stat b{font-size:1.1rem}
+    #map{
+  height: 360px;
+  border-radius: 12px;
+  border: 1px solid #213049;
+  background: #0b1422;
+  margin-top: 12px;      /* separa del bloque de métricas */
+}
+@media (max-width: 520px){
+  #map{ height: 260px; } /* más compacto en móvil */
+}
+    .whatsapp{position:fixed;right:22px;bottom:22px;background:#25D366;color:white;border-radius:999px;padding:12px 16px;box-shadow:0 10px 26px rgba(0,0,0,.35);font-weight:700}
+    .lang{position:absolute;right:16px;top:14px;display:flex;gap:6px}
+    .lang .lang-btn{
+  padding:6px 10px;
+  background:#0b1422;
+  border:1px solid #22344a;
+  border-radius:999px;
+  color:#9fb4c9;
+  cursor:pointer;
+}
+.lang .lang-btn:hover{ color:#fff; border-color:#2c4a66; }
+    
+    .error{color:var(--red);font-size:.9rem}
+    /* Iconos de date/time visibles en tema oscuro */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator{
+      filter: invert(1) brightness(1.8) contrast(1.2);
+      opacity: 1; cursor: pointer;
+    }
+    input[type="date"], input[type="time"] { color-scheme: dark; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="lang">
+  <button type="button" class="lang-btn" data-lang="es">ES</button>
+  <button type="button" class="lang-btn" data-lang="en">EN</button>
+  <button type="button" class="lang-btn" data-lang="ru">RU</button>
+</div>
+    <h1>BCN Sprinter Bus</h1>
+    <p style="color:#9fb4c9;margin:0 0 18px">Traslados desde Aeropuerto de Barcelona a España, Andorra y Francia.</p>
+
+    <div class="card">
+      <div class="row">
+  <div>
+    <label data-i18n="from_label">Desde</label>
+    <input id="fromInput" data-i18n-placeholder="from_ph" placeholder="Aeropuerto BCN T1">
+    <div class="chips" id="fromShortcuts">
+      <div class="chip" data-val="Aeropuerto BCN T1" data-i18n="chip_from_t1">Desde T1</div>
+      <div class="chip" data-val="Aeropuerto BCN T2" data-i18n="chip_from_t2">Desde T2</div>
+      <div class="chip" data-val="Barcelona Sants" data-i18n="chip_from_sants">Desde Sants</div>
+      <div class="chip" data-val="Estació del Nord, Barcelona" data-i18n="chip_from_nord">Desde Estació del Nord</div>
+    </div>
+  </div>
+  <div>
+    <label data-i18n="to_label">Hacia</label>
+    <input id="toInput" data-i18n-placeholder="to_ph" placeholder="Andorra la Vella">
+    <div class="chips" id="toShortcuts">
+      <div class="chip" data-val="Aeropuerto BCN T1" data-i18n="chip_to_t1">Hacia T1</div>
+      <div class="chip" data-val="Aeropuerto BCN T2" data-i18n="chip_to_t2">Hacia T2</div>
+      <div class="chip" data-val="Andorra la Vella" data-i18n="chip_to_andorra">Hacia Andorra (centro)</div>
+      <div class="chip" data-val="Port de Barcelona, Terminal A" data-i18n="chip_to_port_a">Hacia Port Terminal A</div>
+    </div>
+  </div>
+</div>
+
+      <div class="grid-3">
+  <div>
+    <label data-i18n="date_label">Fecha</label>
+    <input id="date" type="date">
+  </div>
+  <div>
+    <label data-i18n="time_label">Hora</label>
+    <input id="time" type="time" value="12:00">
+  </div>
+  <div>
+    <label data-i18n="vehicle_label">Vehículo</label>
+    <select id="vehicle">
+      <option value="sprinter8">Sprinter 8 pax</option>
+      <option value="sprinter15">Sprinter 15 pax</option>
+      <option value="minivan6">Minivan 6 pax</option>
+    </select>
+  </div>
+</div>
+
+<div class="grid-3" style="margin-top:12px">
+  <div>
+    <label data-i18n="email_label">Email</label>
+    <input id="email" data-i18n-placeholder="email_ph" placeholder="tu@email.com">
+  </div>
+  <div>
+    <label data-i18n="pax_label">Pasajeros</label>
+    <input id="pax" type="number" min="1" value="2">
+  </div>
+  <div>
+    <label data-i18n="km_label">KM (auto si hay ruta)</label>
+    <input id="km" data-i18n-placeholder="km_ph" placeholder="auto">
+  </div>
+</div>
+
+
+      <div class="pill" style="margin:14px 0 10px">
+  <button class="btn" id="btnQuote" data-i18n="btn_quote">Calcular precio</button>
+  <button class="btn-sec" id="btnFitFrom" data-i18n="btn_fit_from">Ajustar recogida</button>
+  <button class="btn-sec" id="btnFitTo" data-i18n="btn_fit_to">Ajustar destino</button>
+  <button class="btn-sec" id="btnTraffic" data-i18n="btn_traffic">Tráfico</button>
+</div>
+
+<div class="grid-3" style="margin:12px 0 14px">
+  <div class="stat"><div style="color:#9fb4c9" data-i18n="stat_price">Precio</div><b id="outPrice">—</b></div>
+  <div class="stat"><div style="color:#9fb4c9" data-i18n="stat_eta">Llegada estimada</div><b id="outETA">—</b></div>
+  <div class="stat"><div style="color:#9fb4c9" data-i18n="stat_duration">Duración ruta (Google)</div><b id="outDur">—</b></div>
+</div>
+
+<div id="map"></div>
+
+<div id="err" class="error" style="margin-top:10px"></div>
+
+<div class="pill" style="margin-top:16px; justify-content:flex-end">
+  <button class="btn" id="btnPay" data-i18n="btn_pay">Pagar ahora con tarjeta</button>
+  <button class="btn-sec" id="btnCash" data-i18n="btn_cash">Pagar después (efectivo)</button>
+</div>
+
+<p id="footnote" style="margin-top:6px;color:#8aa0b6" data-i18n="footnote">
+  Tarifa estimada. El importe final se recalcula de forma segura en el servidor.
+</p>
+
+
+  <a class="whatsapp" href="https://wa.me/34667089654" target="_blank">WhatsApp (+34 667 089 654)</a>
+
+  <script>
+
+  // === i18n simple en cliente ===
+const I18N = {
+  es: {
+    from_label:"Desde", to_label:"Hacia",
+    from_ph:"Aeropuerto BCN T1", to_ph:"Andorra la Vella",
+    date_label:"Fecha", time_label:"Hora", vehicle_label:"Vehículo",
+    email_label:"Email", email_ph:"tu@email.com",
+    pax_label:"Pasajeros",
+    km_label:"KM (auto si hay ruta)", km_ph:"auto",
+    btn_quote:"Calcular precio", btn_fit_from:"Ajustar recogida",
+    btn_fit_to:"Ajustar destino", btn_traffic:"Tráfico",
+    stat_price:"Precio", stat_eta:"Llegada estimada", stat_duration:"Duración ruta (Google)",
+    btn_pay:"Pagar ahora con tarjeta", btn_cash:"Pagar después (efectivo)",
+    footnote:"Tarifa estimada. El importe final se recalcula de forma segura en el servidor.",
+    chip_from_t1:"Desde T1", chip_from_t2:"Desde T2", chip_from_sants:"Desde Sants", chip_from_nord:"Desde Estació del Nord",
+    chip_to_t1:"Hacia T1", chip_to_t2:"Hacia T2", chip_to_andorra:"Hacia Andorra (centro)", chip_to_port_a:"Hacia Port Terminal A",
+    err_select_dt:"Selecciona fecha y hora.",
+    err_past_dt:"La hora seleccionada ya ha pasado. Elige una futura.",
+    gmaps_error:"Google Maps no se pudo cargar (revisa la API Key)."
+  },
+  en: {
+    from_label:"From", to_label:"To",
+    from_ph:"Barcelona Airport T1", to_ph:"Andorra la Vella",
+    date_label:"Date", time_label:"Time", vehicle_label:"Vehicle",
+    email_label:"Email", email_ph:"your@email.com",
+    pax_label:"Passengers",
+    km_label:"KM (auto if routed)", km_ph:"auto",
+    btn_quote:"Calculate price", btn_fit_from:"Adjust pickup",
+    btn_fit_to:"Adjust dropoff", btn_traffic:"Traffic",
+    stat_price:"Price", stat_eta:"Estimated arrival", stat_duration:"Route duration",
+    btn_pay:"Pay now by card", btn_cash:"Pay later (cash)",
+    footnote:"Estimated fare. Final amount is securely recalculated on the server.",
+    chip_from_t1:"From T1", chip_from_t2:"From T2", chip_from_sants:"From Sants", chip_from_nord:"From Estació del Nord",
+    chip_to_t1:"To T1", chip_to_t2:"To T2", chip_to_andorra:"To Andorra (center)", chip_to_port_a:"To Port Terminal A",
+    err_select_dt:"Select date and time.",
+    err_past_dt:"Selected time is in the past. Choose a future one.",
+    gmaps_error:"Google Maps failed to load (check API key)."
+  },
+  ru: {
+    from_label:"Откуда", to_label:"Куда",
+    from_ph:"Аэропорт Барселоны T1", to_ph:"Андорра-ла-Велья",
+    date_label:"Дата", time_label:"Время", vehicle_label:"Транспорт",
+    email_label:"Email", email_ph:"почта@example.com",
+    pax_label:"Пассажиры",
+    km_label:"КМ (авто если есть маршрут)", km_ph:"авто",
+    btn_quote:"Рассчитать цену", btn_fit_from:"Подправить отправление",
+    btn_fit_to:"Подправить прибытие", btn_traffic:"Трафик",
+    stat_price:"Цена", stat_eta:"Ожидаемое прибытие", stat_duration:"Длительность маршрута",
+    btn_pay:"Оплатить картой сейчас", btn_cash:"Оплатить позже (наличными)",
+    footnote:"Оценочная стоимость. Итоговая сумма пересчитывается безопасно на сервере.",
+    chip_from_t1:"От T1", chip_from_t2:"От T2", chip_from_sants:"От Sants", chip_from_nord:"От Estació del Nord",
+    chip_to_t1:"В T1", chip_to_t2:"В T2", chip_to_andorra:"В Андорру (центр)", chip_to_port_a:"В Порт Терминал A",
+    err_select_dt:"Выберите дату и время.",
+    err_past_dt:"Выбранное время уже прошло. Укажите будущее.",
+    gmaps_error:"Не удалось загрузить Google Maps (проверьте ключ API)."
+  }
+};
+
+let currentLang = localStorage.getItem('lang') || 'es';
+const t = k => (I18N[currentLang] && I18N[currentLang][k]) || I18N.es[k] || k;
+
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    const txt = t(key);
+    if (txt != null) el.textContent = txt;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    const key = el.getAttribute('data-i18n-placeholder');
+    const txt = t(key);
+    if (txt != null) el.setAttribute('placeholder', txt);
+  });
+  // resalta botón activo
+  document.querySelectorAll('.lang-btn').forEach(b=>{
+    b.style.opacity = (b.dataset.lang === currentLang) ? '1' : '0.6';
+  });
+  // actualiza atributo lang del documento (SEO/accesibilidad)
+  document.documentElement.setAttribute('lang', currentLang);
+}
+
+// listeners de idioma
+document.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.lang-btn');
+  if (!btn) return;
+  currentLang = btn.dataset.lang || 'es';
+  localStorage.setItem('lang', currentLang);
+  applyLang();
+    // si ya hay datos, recalcula para re-formatear el precio/ETA
+  const hasBasics = document.getElementById('fromInput')?.value
+                 && document.getElementById('toInput')?.value
+                 && document.getElementById('date')?.value
+                 && document.getElementById('time')?.value;
+  if (hasBasics) { quote(); }
+});
+
+// aplica al cargar
+document.addEventListener('DOMContentLoaded', applyLang);
+
+
+  // ===== Helper robusto de fetch
+  async function fetchJSON(url, options = {}) {
+    const res  = await fetch(url, options);
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch {
+      const msg = text?.trim().startsWith('<')
+        ? 'El servidor devolvió una página de error (HTML). Revisa el log del servidor.'
+        : (text || 'Respuesta no válida del servidor');
+      throw new Error(`${res.status} ${res.statusText} – ${msg}`);
+    }
+    if (!res.ok) throw new Error(data.error || data.detail || `${res.status} ${res.statusText}`);
+    return data;
+  }
+
+  // ===== DOM helpers y estado
+  const $ = s => document.querySelector(s);
+  const on = (id, ev, cb) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, cb); };
+  let map, dirService, dirRenderer, placesOK = false;
+
+  function setError(msg){ const e = $('#err'); if(e) e.textContent = msg || ''; }
+
+  // ===== Fallback de rutas (sin Google)
+  const PRESET_COORDS = {
+    T1:{lat:41.2974,lng:2.0833}, T2:{lat:41.3030,lng:2.0750},
+    SANTS:{lat:41.3790,lng:2.1400}, NORD:{lat:41.3922,lng:2.1817},
+    ANDORRA:{lat:42.5078,lng:1.5211}, PORT_A:{lat:41.3550,lng:2.1540}
+  };
+  const ROUTE_PRESETS = {
+    "T1|ANDORRA":{km:210,min:190}, "T2|ANDORRA":{km:214,min:195},
+    "SANTS|ANDORRA":{km:199,min:185}, "NORD|ANDORRA":{km:204,min:188},
+    "T1|SANTS":{km:14,min:25}, "T2|SANTS":{km:15,min:27}, "SANTS|PORT_A":{km:7,min:20}
+  };
+  function keyForPlace(str=""){
+    const s = str.toUpperCase();
+    if (s.includes("T1")) return "T1";
+    if (s.includes("T2")) return "T2";
+    if (s.includes("SANTS")) return "SANTS";
+    if (s.includes("NORD")) return "NORD";
+    if (s.includes("ANDORRA")) return "ANDORRA";
+    if (s.includes("TERMINAL A") || s.includes("PORT")) return "PORT_A";
+    return null;
+  }
+  function haversineKm(a,b){
+    const R=6371, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180;
+    const la1=a.lat*Math.PI/180, la2=b.lat*Math.PI/180;
+    const h=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLng/2)**2;
+    return 2*R*Math.asin(Math.sqrt(h));
+  }
+  function applyKmAndDuration(km,min){
+    const kmEl = document.getElementById('km'); if(kmEl) kmEl.value = Math.round(km*10)/10;
+    const outDur = document.getElementById('outDur'); if(outDur) outDur.textContent = `${Math.floor(min/60)} h ${min%60} min`;
+  }
+  function fallbackRoute(){
+    const from = document.getElementById('fromInput')?.value || "";
+    const to   = document.getElementById('toInput')?.value || "";
+    if (!from || !to) return;
+    const fk = keyForPlace(from), tk = keyForPlace(to);
+    if (fk && tk){
+      const k1=`${fk}|${tk}`, k2=`${tk}|${fk}`;
+      const preset = ROUTE_PRESETS[k1] || ROUTE_PRESETS[k2];
+      if (preset){ applyKmAndDuration(preset.km, preset.min); return; }
+    }
+    const A = fk ? PRESET_COORDS[fk] : null, B = tk ? PRESET_COORDS[tk] : null;
+    if (A && B){
+      const km = haversineKm(A,B) * 1.30;
+      const mountain = (fk==="ANDORRA" || tk==="ANDORRA");
+      const avg = mountain ? 62 : 74;
+      const min = Math.round(km/avg*60) + (mountain ? 10 : 5);
+      applyKmAndDuration(km, min);
+    }
+  }
+
+  // ===== init Google Maps (callback desde script externo)
+  window.initGMaps = () => {
+  let ok = false;
+  try { ok = !!(google && google.maps); } catch {}
+  const mapEl = document.getElementById('map');
+  if (!ok || !mapEl) return;  // sin Maps o sin contenedor, salimos (tu fallback seguirá funcionando)
+
+  placesOK = true;
+
+  map = new google.maps.Map(mapEl, { center:{lat:41.387,lng:2.17}, zoom:9, mapId:"bcnsprinterbus" });
+  dirService = new google.maps.DirectionsService();
+  dirRenderer = new google.maps.DirectionsRenderer({ map });
+
+    // Autocomplete (si existe la clase en tu proyecto)
+    try{
+      const fromEl = document.getElementById('fromInput');
+      const toEl   = document.getElementById('toInput');
+      const opt = { fields:["formatted_address","geometry","name"], componentRestrictions:{ country:["es","fr","ad"] } };
+      if (google.maps.places?.Autocomplete){
+        if(fromEl) new google.maps.places.Autocomplete(fromEl, opt);
+        if(toEl)   new google.maps.places.Autocomplete(toEl, opt);
+      }
+    }catch{}
+
+    document.querySelectorAll('#toShortcuts .chip').forEach(c=>{
+      c.addEventListener('click', ()=>{ const el=$('#toInput'); if(el){ el.value=c.dataset.val; routeAndFill(); }});
+    });
+  };
+
+  // ===== Calcular ruta/KM (con fallback si no hay Maps)
+  async function routeAndFill(){
+    const a = $('#fromInput')?.value?.trim();
+    const b = $('#toInput')?.value?.trim();
+    if(!a || !b) return;
+
+    if (placesOK && dirService && dirRenderer){
+      dirService.route({origin:a, destination:b, travelMode:"DRIVING"}, (res, status)=>{
+        if(status === "OK"){
+          dirRenderer.setDirections(res);
+          try{
+            const leg = res.routes[0].legs[0];
+            const km  = Math.round((leg.distance.value/1000)*10)/10;
+            const min = Math.round(leg.duration.value/60);
+            applyKmAndDuration(km, min);
+          }catch{ fallbackRoute(); }
+        } else { fallbackRoute(); }
+      });
+    } else {
+      fallbackRoute();
+    }
+  }
+  on('btnFitFrom','click', routeAndFill);
+  on('btnFitTo','click', routeAndFill);
+  on('btnTraffic','click', ()=>{ if(map){ map.setOptions({styles:[]}); }});
+  document.querySelectorAll('#fromShortcuts .chip, #toShortcuts .chip')
+    .forEach(c => c.addEventListener('click', () => setTimeout(routeAndFill, 0)));
+
+  // ===== Cotizar
+  async function quote(){
+    setError('');
+    const rawKm = (document.getElementById('km')?.value || '').toString().replace(',', '.');
+    const kmNum = parseFloat(rawKm);
+    const payload = {
+      from: $('#fromInput')?.value?.trim() || "",
+      to: $('#toInput')?.value?.trim() || "",
+      date: $('#date')?.value || "",
+      time: $('#time')?.value || "",
+      vehicle: $('#vehicle')?.value || "sprinter8",
+      pax: parseInt($('#pax')?.value || "1",10),
+      km: parseFloat($('#km')?.value || "0"),
+      email: $('#email')?.value || "",
+      locale: currentLang
+    };
+    try{
+      const j = await fetchJSON("/api/quote", {
+        method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload)
+      });
+       const priceLocale = currentLang === 'en' ? 'en-GB' : (currentLang === 'ru' ? 'ru-RU' : 'es-ES');
+  $('#outPrice').textContent = (j.price || 0).toLocaleString(priceLocale, {
+    style:'currency',
+    currency: j.currency || 'EUR'
+  });
+      if(j.eta_human)     $('#outETA').textContent = j.eta_human;
+      if(j.duration_text) $('#outDur').textContent = j.duration_text;
+      return {...payload, amount:j.amount, currency:j.currency};
+    }catch(err){
+      setError(err.message || "Error en cotización"); return null;
+    }
+  }
+  on('btnQuote','click', async ()=>{ await routeAndFill(); await quote(); });
+
+  // ===== Validación fecha/hora no pasada
+  function _getSelectedDateTime(){
+    const d = $('#date')?.value, t = $('#time')?.value;
+    if(!d || !t) return null;
+    const [Y,M,D]=d.split('-').map(Number), [h,m]=t.split(':').map(Number);
+    return new Date(Y,(M||1)-1,D||1,h||0,m||0,0,0);
+  }
+  function ensureFutureOrError(){
+  const dt = _getSelectedDateTime();
+  if(!dt){ setError(t("err_select_dt")); return false; }
+  if(dt.getTime() < Date.now()){ setError(t("err_past_dt")); return false; }
+  if (/ha pasado|past/.test(document.getElementById('err')?.textContent||"")) setError("");
+  return true;
+}
+  function toggleButtonsByDate(){
+    const ok = ensureFutureOrError();
+    const pay=$('#btnPay'), cash=$('#btnCash');
+    if(pay) pay.disabled=!ok; if(cash) cash.disabled=!ok;
+  }
+  ['date','time'].forEach(id=>document.getElementById(id)?.addEventListener('input', toggleButtonsByDate));
+  document.addEventListener('DOMContentLoaded', ()=>{
+    toggleButtonsByDate();
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date')?.setAttribute('min', today);
+  });
+
+  // ===== Acciones: pagar ahora / pagar después
+  on('btnPay','click', async ()=>{
+    if(!ensureFutureOrError()) return;
+    const q = await quote(); if(!q) return;
+    try{
+      const j = await fetchJSON("/api/create-checkout-session", {
+        method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(q)
+      });
+      if(!j.url) throw new Error("Stripe no devolvió URL");
+      window.location = j.url;
+    }catch(err){ setError(err.message || "Error iniciando pago con Stripe"); }
+  });
+
+  on('btnCash','click', async ()=>{
+    if(!ensureFutureOrError()) return;
+    const q = await quote(); if(!q) return;
+    try{
+      const j = await fetchJSON("/api/book-cash", {
+        method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(q)
+      });
+      if(!j.ok) throw new Error(j.error || "No se pudo registrar la reserva.");
+      alert("Reserva registrada. Te hemos enviado un email de confirmación.");
+    }catch(err){ setError(err.message || "Error registrando la reserva"); }
+  });
+  </script>
+
+  <!-- Carga Google Maps UNA sola vez. Si la key es inválida, seguirá funcionando el fallback. -->
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ GMAPS_API_KEY }}&libraries=places&loading=async&callback=initGMaps"></script>
+</body>
+</html>
